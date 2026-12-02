@@ -409,8 +409,14 @@ func (p *Provider) bridgeSession(record bridgeRecord) domain.Session {
 	session := domain.Session{ID: record.Container.Name, Agent: record.Container.Tool, Title: title, State: state,
 		Error: record.Error, Replaces: record.Replaces,
 		Details: []domain.SessionDetail{{Label: "Container", Value: record.Container.Name}}}
-	if record.takeOver() {
+	ide := isIDETool(record.Container.Tool)
+	switch {
+	case record.takeOver() && ide:
+		session.Capabilities = &foregroundIDECapabilities
+	case record.takeOver():
 		session.Capabilities = &foregroundCapabilities
+	case ide:
+		session.Capabilities = &ideCapabilities
 	}
 	return session
 }
