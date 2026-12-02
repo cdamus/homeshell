@@ -100,6 +100,27 @@ test('Meta+Backspace deletes nothing off a Mac', async ({
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
+test('Cmd+Backspace asks to delete the focused row on a Mac', async ({
+  page,
+  request,
+  mac,
+}) => {
+  test.skip(!mac, "Meta is the system's key off a Mac");
+  const { row } = await liveCard(page, request);
+  const dialog = page.getByRole('dialog', { name: 'Delete "Claude Code"?' });
+
+  await expect(row).toHaveAttribute(
+    'aria-keyshortcuts',
+    'ArrowRight ArrowLeft Enter F2 Delete Meta+Backspace Shift+F10',
+  );
+  await row.focus();
+  await page.keyboard.press('Meta+Backspace');
+  await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(row).toBeFocused();
+});
+
 // Told once, on entering the list, rather than on every arrow press.
 test('the list describes its keys, and its items do not', async ({
   page,
