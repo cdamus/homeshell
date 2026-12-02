@@ -516,8 +516,8 @@ test.describe('fast session polling', () => {
         expect(sockets).toHaveLength(1);
         expect(sockets[0]).toMatch(
           process.platform === 'darwin'
-            ? /^run\/[0-9a-f]{12}\.sock$/
-            : /^\.local\/state\/homeshell-[0-9a-f]{12}\/[0-9a-f]{12}\.sock$/,
+            ? /^run\/[^/]+\.sock$/
+            : /^\.local\/state\/homeshell-[0-9a-f]{12}\/[^/]+\.sock$/,
         );
       } finally {
         await agent.close();

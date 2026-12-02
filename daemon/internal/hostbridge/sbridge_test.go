@@ -745,16 +745,21 @@ func TestStartRefusesWhileAnEarlierBridgeStillServes(t *testing.T) {
 // A run directory on a filesystem without unix sockets fails the bind. The
 // error says how to move the sockets, which nothing else on screen does.
 func TestStartSaysHowToMoveSocketsWhenTheBindFails(t *testing.T) {
+	const bindRefused = "homeshell: listen unix 9779c61f07c3.sock: bind: operation not supported"
 	for _, tc := range []struct {
-		name, stderr string
-		wantHint     bool
+		name, stderr  string
+		xdgRuntimeDir string
+		wantHint      bool
 	}{
-		{"bind refused", "homeshell: listen unix 9779c61f07c3.sock: bind: operation not supported", true},
-		{"another failure", "homeshell: exec: \"claude\": executable file not found in $PATH", false},
+		{"bind refused", bindRefused, "", true},
+		{"bind refused in XDG_RUNTIME_DIR", bindRefused, "/run/user/1000", false},
+		{"another failure", "homeshell: exec: \"claude\": executable file not found in $PATH", "", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			r := testBridgeRuntime(t)
-			fakeBridge(t, r, `echo '`+tc.stderr+`' >&2; exit 1`)
+			env := runEnv{goos: "linux", xdgRuntimeDir: tc.xdgRuntimeDir, home: "/home/u", tempDir: "/tmp"}
+			r := newRuntime("/data", env)
+			r.runDir = sbridgetest.TempDir(t)
+			fakeBridge(t, &r, `echo '`+tc.stderr+`' >&2; exit 1`)
 			err := r.Start(context.Background(), "hs-abc", "/work", []string{"claude"})
 			if err == nil || !strings.Contains(err.Error(), tc.stderr) {
 				t.Fatalf("err = %v, want the bridge's own account", err)

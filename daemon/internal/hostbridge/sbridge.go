@@ -7,7 +7,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -19,7 +18,6 @@ import (
 	"github.com/eclipsesource/homeshell/daemon/internal/detect"
 	"github.com/eclipsesource/homeshell/daemon/internal/provider"
 	"github.com/eclipsesource/homeshell/daemon/internal/sbridge"
-	"github.com/eclipsesource/homeshell/daemon/internal/sbridge/proto"
 )
 
 // bridgeExe is the executable that runs `bridge serve` and `bridge attach`:
@@ -56,7 +54,8 @@ const (
 	sbridgeReadyTimeout = 2 * time.Second
 	sbridgeReadyStep    = 50 * time.Millisecond
 	sbridgeReapDelay    = 1 * time.Second
-	// listenTimeout bounds the connection attempt of listening.
+	// listenTimeout bounds the connection attempt that tells whether an
+	// earlier version's bridge still listens (sock).
 	listenTimeout = 250 * time.Millisecond
 )
 
@@ -71,7 +70,10 @@ type Runtime struct {
 	// earlierDir is where versions that named a socket after its target kept
 	// them (earlierRunDir); empty when there is nowhere to look.
 	earlierDir string
-	exe        string // runs the bridge (tests); empty means this executable
+	// inRuntimeDir is whether XDG_RUNTIME_DIR chose runDir, which leaves
+	// bindAdvice nothing to say.
+	inRuntimeDir bool
+	exe          string // runs the bridge (tests); empty means this executable
 
 	// readyTimeout overrides sbridgeReadyTimeout in Start (tests); zero
 	// means the default.
@@ -82,13 +84,21 @@ type Runtime struct {
 // namespaced by stateBase, the daemon's resolved home directory (runDirFor).
 func New(stateBase string) Runtime {
 	home, _ := os.UserHomeDir()
-	env := runEnv{
+	return newRuntime(stateBase, runEnv{
 		goos:          runtime.GOOS,
 		xdgRuntimeDir: os.Getenv("XDG_RUNTIME_DIR"),
 		home:          home,
 		tempDir:       os.TempDir(),
+	})
+}
+
+// newRuntime is New in the environment env.
+func newRuntime(stateBase string, env runEnv) Runtime {
+	return Runtime{
+		runDir:       runDirFor(stateBase, env),
+		earlierDir:   earlierRunDir(stateBase, env),
+		inRuntimeDir: env.xdgRuntimeDir != "",
 	}
-	return Runtime{runDir: runDirFor(stateBase, env), earlierDir: earlierRunDir(stateBase, env)}
 }
 
 // runEnv is what the choice of a socket directory depends on.
@@ -168,6 +178,11 @@ func shortHash(s string) string {
 	if abs, err := filepath.Abs(s); err == nil {
 		s = abs
 	}
+	return digest12(s)
+}
+
+// digest12 is the first 12 hex chars of the SHA-256 of s.
+func digest12(s string) string {
 	sum := sha256.Sum256([]byte(s))
 	return hex.EncodeToString(sum[:])[:12]
 }
@@ -175,14 +190,13 @@ func shortHash(s string) string {
 // socketName is the name of a target's socket file, less its extension: a
 // 12-hex-char digest, so that no target is too long for a socket path.
 func socketName(target string) string {
-	sum := sha256.Sum256([]byte(target))
-	return hex.EncodeToString(sum[:])[:12]
+	return digest12(target)
 }
 
 // sock is where target's bridge serves: the socket of this layout, unless a
 // bridge an earlier version started still listens at the one it was given.
 func (r Runtime) sock(target string) string {
-	if earlier := r.earlierSock(target); earlier != "" && listening(earlier) {
+	if earlier := r.earlierSock(target); earlier != "" && sbridge.Listening(earlier, listenTimeout) {
 		return earlier
 	}
 	return r.newSock(target)
@@ -199,18 +213,6 @@ func (r Runtime) earlierSock(target string) string {
 		return ""
 	}
 	return earlier
-}
-
-// listening reports whether something accepts connections at sock. A failure
-// that says neither way counts as listening: it is no proof the bridge is
-// gone.
-func listening(sock string) bool {
-	conn, err := proto.Dial(sock, listenTimeout)
-	if err == nil {
-		_ = conn.Close()
-		return true
-	}
-	return !errors.Is(err, fs.ErrNotExist) && !errors.Is(err, syscall.ECONNREFUSED)
 }
 
 // newSock is where a bridge started now serves target.
@@ -372,9 +374,10 @@ func (r Runtime) Start(ctx context.Context, target, dir string, argv []string) e
 }
 
 // bindAdvice says how to move the sockets when serve's account of its failure
-// is that it could not bind one, as on a filesystem without unix sockets.
+// is that it could not bind one, as on a filesystem without unix sockets. It
+// says nothing when XDG_RUNTIME_DIR already chose where they go.
 func (r Runtime) bindAdvice(stderr []byte) string {
-	if !bytes.Contains(stderr, []byte(": bind: ")) {
+	if r.inRuntimeDir || !bytes.Contains(stderr, []byte(": bind: ")) {
 		return ""
 	}
 	return fmt.Sprintf(" (%s cannot hold the socket: set XDG_RUNTIME_DIR to a directory that can)", r.runDir)
