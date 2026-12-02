@@ -83,12 +83,13 @@ test('Right and Left open and close the session details', async ({
 
 // Cmd+Backspace is a Mac's Delete; elsewhere Meta is the system's key, and
 // the row says which keys it answers accordingly.
-test('Meta+Backspace deletes nothing off a Mac', async ({ page, request }) => {
+test('Meta+Backspace deletes nothing off a Mac', async ({
+  page,
+  request,
+  mac,
+}) => {
+  test.skip(mac, 'Cmd+Backspace is the delete key on a Mac');
   const { row } = await liveCard(page, request);
-  test.skip(
-    await page.evaluate(() => /Mac/.test(globalThis.navigator.userAgent)),
-    'Cmd+Backspace is the delete key on a Mac',
-  );
 
   await expect(row).toHaveAttribute(
     'aria-keyshortcuts',
@@ -103,12 +104,15 @@ test('Meta+Backspace deletes nothing off a Mac', async ({ page, request }) => {
 test('the list describes its keys, and its items do not', async ({
   page,
   request,
+  mac,
 }) => {
   const { card, row } = await liveCard(page, request);
 
   const list = page.getByRole('group', { name: 'Workstreams' });
   await expect(list).toHaveAccessibleDescription(
-    /Delete: Delete the focused workstream or session\./,
+    mac
+      ? /\. Delete or Meta\+Backspace: Delete the focused workstream or session\./
+      : /\. Delete: Delete the focused workstream or session\./,
   );
   await expect(card).toHaveAccessibleDescription('');
   await expect(row).toHaveAccessibleDescription('');
