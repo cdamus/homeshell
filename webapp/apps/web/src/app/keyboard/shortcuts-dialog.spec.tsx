@@ -63,6 +63,18 @@ describe('ShortcutsDialog', () => {
     expect(row('In the workstream list', label).textContent).toBe(label + keys);
   });
 
+  it("names both of a Mac's delete keys by their symbols", () => {
+    const userAgent = vi
+      .spyOn(navigator, 'userAgent', 'get')
+      .mockReturnValue('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)');
+    renderDialog();
+    userAgent.mockRestore();
+    const label = 'Delete the focused workstream or session';
+    expect(row('In the workstream list', label).textContent).toBe(
+      `${label}⌦⌘⌫`,
+    );
+  });
+
   it.each([
     ['Open the focused folder', 'Enter→'],
     ['Go to the parent folder', 'BackspaceAlt+↑'],

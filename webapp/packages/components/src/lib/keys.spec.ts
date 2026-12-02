@@ -1,6 +1,7 @@
 import type { KeyboardEvent } from 'react';
 import {
   ariaKeys,
+  deleteKey,
   formatKeys,
   isDeleteKey,
   isMac,
@@ -19,6 +20,7 @@ describe('formatKeys', () => {
     ['arrowup', '↑', '↑'],
     ['escape', 'Esc', 'Esc'],
     ['mod+backspace', 'Ctrl+Backspace', '⌘⌫'],
+    ['delete', 'Delete', '⌦'],
     ['mod+shift+`', 'Ctrl+Shift+`', '⇧⌘`'],
     ['ctrl+shift+`', 'Ctrl+Shift+`', '⌃⇧`'],
   ])('shows %s as %s, or %s on a Mac', (keys, others, mac) => {
@@ -74,6 +76,17 @@ describe('isDeleteKey', () => {
   it('takes no Cmd+Backspace off a Mac', () => {
     const event = { key: 'Backspace', metaKey: true } as KeyboardEvent;
     expect(isDeleteKey(event, false)).toBe(false);
+  });
+
+  // A menu names one key: on a Mac Cmd+Backspace, as Finder's does.
+  it.each([
+    ['elsewhere', false, 'Delete'],
+    ['on a Mac', true, '⌘⌫'],
+  ])('is named by one of the keys described %s', (_platform, mac, shown) => {
+    expect(formatKeys(deleteKey(mac), mac)).toBe(shown);
+    expect(deleteKeys && platformKeys(deleteKeys, mac)).toContain(
+      deleteKey(mac),
+    );
   });
 });
 

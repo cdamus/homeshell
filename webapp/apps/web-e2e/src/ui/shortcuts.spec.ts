@@ -37,6 +37,12 @@ test('the Ctrl/Cmd+K Ctrl/Cmd+S chord shows the shortcut reference', async ({
   ).toContainText('F2');
   await expect(
     dialog
+      .getByRole('table', { name: 'In the workstream list' })
+      .getByRole('row', { name: /Delete the focused workstream/ })
+      .getByRole('cell'),
+  ).toHaveText(mac ? '⌦⌘⌫' : 'Delete');
+  await expect(
+    dialog
       .getByRole('table', { name: 'In the folder picker' })
       .getByRole('row', { name: /Select the folder shown/ }),
   ).toContainText('Enter');

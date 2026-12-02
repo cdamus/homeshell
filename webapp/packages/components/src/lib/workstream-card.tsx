@@ -27,7 +27,7 @@ import {
   TrashIcon,
 } from './icons';
 import { type ItemAction, runAction, useActionsMenu } from './item-actions';
-import { isDeleteKey, isModified } from './keys';
+import { deleteKey, isDeleteKey, isModified } from './keys';
 import { controlTabIndexFor, listItemKeyShortcuts } from './list-navigation';
 import { MenuButton } from './menu-button';
 import { assignMnemonics, MNEMONICS, mnemonicScope } from './mnemonic';
@@ -368,7 +368,7 @@ export function WorkstreamCard({
         run: requestDelete,
         disabled: blocked,
         destructive: true,
-        shortcut: navigable ? 'delete' : undefined,
+        shortcut: navigable ? deleteKey() : undefined,
       }
     : undefined;
   const runOpen = failed ? undefined : onOpen;
@@ -703,7 +703,7 @@ export function WorkstreamCard({
               disabled={deletion.disabled}
               tabIndex={controlTabIndex}
               mnemonic={MNEMONICS.delete}
-              shortcuts={navigable ? ['delete'] : undefined}
+              shortcuts={navigable ? [deleteKey()] : undefined}
               title={disabledReason ?? 'Delete this workstream'}
               onClick={deletion.run}
               aria-label={`Delete workstream ${workstream.name}`}
