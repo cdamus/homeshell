@@ -59,7 +59,9 @@ arrive within 3 seconds.
 | `sbridge-1 send` | Raw input until the client half-closes, then `ok` once it reached the PTY. 30 s bound. |
 | `sbridge-1 stop <grace_ms>` | `ok`, then SIGTERM to the agent and SIGKILL to its process group after the grace. |
 
-`stop` holds the connection open until the bridge exits.
+`stop` holds the connection open until the bridge exits. A bridge whose agent has just exited
+is already on its way out and can close a `stop` unanswered; `sbridge.Stop` takes that as
+stopped.
 
 A bridge that refuses a request can answer `err` and close before it has read all of it, such as
 a `send` whose input stopped reaching the PTY. `sbridge.Send` still reads the response when its
