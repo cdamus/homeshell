@@ -30,7 +30,7 @@ import { useReturnFocus } from './focus-return';
 import { CopyablePath } from './copyable-path';
 import { AppWindowIcon, PaperclipIcon, PlayIcon, SquareIcon, TerminalIcon } from './icons';
 import { type ItemAction, runAction, useActionsMenu } from './item-actions';
-import { isDeleteKey, isModified } from './keys';
+import { deleteKey, isDeleteKey, isModified } from './keys';
 import { controlTabIndexFor, listItemKeyShortcuts } from './list-navigation';
 import {
   MNEMONICS,
@@ -884,7 +884,7 @@ export function SessionRow({
         run: requestRemove,
         disabled: blocked,
         destructive: true,
-        shortcut: tabIndex === undefined ? undefined : 'delete',
+        shortcut: tabIndex === undefined ? undefined : deleteKey(),
       }
     : undefined;
   const restart: ItemAction | undefined = onRestartWithSettings

@@ -217,10 +217,11 @@ test('Alt+D on a selected session asks first, and Alt+C cancels', async ({
 
 test('the tooltips name the keys', async ({ page, request, mac }) => {
   const alt = mac ? '⌥' : 'Alt\\+';
+  const del = mac ? '⌘⌫' : 'Delete';
   const { card, row, workstreamName } = await liveCard(page, request);
   await expect(
     card.getByRole('button', { name: `Delete workstream ${workstreamName}` }),
-  ).toHaveAttribute('title', new RegExp(`\\(Delete, ${alt}D\\)$`));
+  ).toHaveAttribute('title', new RegExp(`\\(${del}, ${alt}D\\)$`));
   await expect(
     card.getByRole('button', { name: 'New session' }),
   ).toHaveAttribute('title', new RegExp(`\\(${alt}N\\)$`));

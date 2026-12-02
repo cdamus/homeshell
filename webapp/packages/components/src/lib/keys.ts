@@ -44,7 +44,10 @@ const KEY_LABELS: Record<string, string> = {
   escape: 'Esc',
 };
 
-const MAC_KEY_LABELS: Record<string, string> = { backspace: '⌫' };
+const MAC_KEY_LABELS: Record<string, string> = {
+  backspace: '⌫',
+  delete: '⌦',
+};
 
 /** A key as KeyboardEvent.key names it: `arrowup` is `ArrowUp`. */
 function keyName(key: string): string {
@@ -103,6 +106,14 @@ export function isDeleteKey(event: KeyboardEvent, mac = isMac()): boolean {
     event.key === 'Delete' ||
     (mac && event.key === 'Backspace' && event.metaKey)
   );
+}
+
+/**
+ * The key that menus and tooltips name for isDeleteKey, in the notation of
+ * Stroke: Cmd+Backspace on a Mac, as in Finder, and Delete everywhere else.
+ */
+export function deleteKey(mac = isMac()): string {
+  return mac ? 'mod+backspace' : 'delete';
 }
 
 /**
