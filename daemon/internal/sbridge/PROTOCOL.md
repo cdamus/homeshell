@@ -106,6 +106,11 @@ Raw bytes both ways after `ok`: the agent's output down, keystrokes up.
   2 s).
 - `homeshell bridge attach` resets the terminal background (OSC 111) on exit
   when the stream set one.
+- `homeshell bridge attach --place TEXT` says in the terminal's title where the
+  session sits. It first sets the title the agent last set (`osc_title`, if
+  any), then passes on each OSC 0 or 2 title from the stream, in both cases
+  with ` · TEXT` after the agent's text. An empty title becomes `TEXT`. A
+  title longer than 1024 bytes passes unchanged.
 
 ## Terminal queries
 

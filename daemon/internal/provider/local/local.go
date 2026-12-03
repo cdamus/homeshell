@@ -952,7 +952,7 @@ func (p *Provider) detectChanged(ctx context.Context, last map[string]sessionMar
 // is alive (resuming it if the bridge process had died) before attaching.
 // Opening a session that already has a terminal attached moves it into the
 // new window: the bridge detaches the previous client (last attach wins).
-func (p *Provider) Open(ctx context.Context, ref provider.SessionRef, mode string) (provider.OpenResult, error) {
+func (p *Provider) Open(ctx context.Context, ref provider.SessionRef, mode string, opts provider.OpenOptions) (provider.OpenResult, error) {
 	if mode != "terminal" {
 		return provider.OpenResult{}, fmt.Errorf("unsupported open mode %q", mode)
 	}
@@ -975,7 +975,8 @@ func (p *Provider) Open(ctx context.Context, ref provider.SessionRef, mode strin
 	if elsewhere := p.reachableAt(ctx, s); elsewhere != "" {
 		cmd = p.runtime.(LocationRecorder).AttachCommandAt(elsewhere)
 	}
-	if err := p.term.Launch(ctx, terminal.HoldOnFailure(cmd...), s.title); err != nil {
+	cmd = sbridge.PlaceAttach(cmd, opts.Window.Place)
+	if err := p.term.Launch(ctx, terminal.HoldOnFailure(cmd...), opts.Window.TitleOr(s.title)); err != nil {
 		return provider.OpenResult{}, fmt.Errorf("could not open a terminal: %w", err)
 	}
 	data, err := json.Marshal(map[string]string{"target": s.target})

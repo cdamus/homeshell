@@ -820,3 +820,24 @@ func TestShellInResolvesAMissingShell(t *testing.T) {
 		t.Errorf("script = %q; want the missing shell resolved away", cmd[2])
 	}
 }
+
+func TestWindowTitle(t *testing.T) {
+	tests := []struct {
+		name  string
+		parts []string
+		want  string
+	}{
+		{"most specific first", []string{"Fix login", "auth", "homeshell"}, "Fix login · auth · homeshell"},
+		{"empty parts are left out", []string{"", "auth", " ", "homeshell"}, "auth · homeshell"},
+		{"parts are trimmed", []string{" auth ", "homeshell"}, "auth · homeshell"},
+		{"a part that repeats the one before is said once", []string{"homeshell", "homeshell"}, "homeshell"},
+		{"nothing to say", []string{"", ""}, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := WindowTitle(tt.parts...); got != tt.want {
+				t.Errorf("WindowTitle(%q) = %q, want %q", tt.parts, got, tt.want)
+			}
+		})
+	}
+}

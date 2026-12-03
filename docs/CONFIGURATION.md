@@ -134,6 +134,18 @@ there is kept.
 Which terminal emulator every window the daemon opens comes up in: session attach, workstream
 shell, and "open with" entries that run in a terminal.
 
+A window's title says what it holds and where that sits, most specific first:
+
+| Window | Title |
+|---|---|
+| Session | `<session> · <workstream> · <project>`, the session by its title or else its agent |
+| Shell in a session's container | The same, with ` (shell)` after the session |
+| Workstream shell | `<workstream> · <project>` |
+| "Open with" entry | `<entry label> · <workstream> · <project>` |
+
+A workstream named as its project is said once. A session's window then follows the agent: each
+title the agent sets takes the session's part, and the workstream and project stay after it.
+
 | Key | Default | Effect |
 |---|---|---|
 | `terminal.emulator` | `auto` | `auto`, `custom`, or the ID of an emulator listed for this platform |

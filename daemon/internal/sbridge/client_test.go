@@ -9,6 +9,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -16,6 +17,20 @@ import (
 	"github.com/eclipsesource/homeshell/daemon/internal/sbridge/proto"
 	"github.com/eclipsesource/homeshell/daemon/internal/sbridge/sbridgetest"
 )
+
+func TestPlaceAttach(t *testing.T) {
+	attach := []string{"homeshell", "bridge", "attach", "--sock", "/run/s.sock"}
+	if got := PlaceAttach(attach, ""); !slices.Equal(got, attach) {
+		t.Errorf("PlaceAttach with no place = %q, want the command as it was", got)
+	}
+	want := []string{"homeshell", "bridge", "attach", "--sock", "/run/s.sock", "--place", "auth · homeshell"}
+	if got := PlaceAttach(attach, "auth · homeshell"); !slices.Equal(got, want) {
+		t.Errorf("PlaceAttach = %q, want %q", got, want)
+	}
+	if len(attach) != 5 {
+		t.Errorf("PlaceAttach changed the command it was given: %q", attach)
+	}
+}
 
 func TestDumpWireContract(t *testing.T) {
 	for _, tt := range []struct {

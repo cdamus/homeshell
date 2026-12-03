@@ -306,14 +306,16 @@ func (f *fakeStore) Save(ws []PersistedWorkspace) error {
 
 type fakeTerminal struct {
 	launched [][]string
+	titles   []string
 	err      error
 }
 
-func (f *fakeTerminal) Launch(_ context.Context, cmd []string, _ string) error {
+func (f *fakeTerminal) Launch(_ context.Context, cmd []string, title string) error {
 	if f.err != nil {
 		return f.err
 	}
 	f.launched = append(f.launched, cmd)
+	f.titles = append(f.titles, title)
 	return nil
 }
 
@@ -509,6 +511,47 @@ func TestRemoveSessionStops(t *testing.T) {
 	}
 }
 
+func TestOpenTitlesTheWindowAsAskedOrByTheSession(t *testing.T) {
+	p := newForTest(t, newFakeRuntime(), &fakeStore{})
+	ft := &fakeTerminal{}
+	p.term = ft
+	sref := createSession(t, p, "proj1", testDir)
+	own, err := p.SessionState(context.Background(), sref)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := p.Open(context.Background(), sref, "terminal", provider.OpenOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	asked := provider.OpenOptions{Window: provider.Window{Title: "Fix login · auth · homeshell"}}
+	if _, err := p.Open(context.Background(), sref, "terminal", asked); err != nil {
+		t.Fatal(err)
+	}
+
+	if want := []string{own.Title, "Fix login · auth · homeshell"}; !slices.Equal(ft.titles, want) {
+		t.Errorf("window titles = %q, want %q", ft.titles, want)
+	}
+}
+
+func TestOpenAttachesWithThePlaceOfTheSession(t *testing.T) {
+	rt := newFakeRuntime()
+	p := newForTest(t, rt, &fakeStore{})
+	ft := &fakeTerminal{}
+	p.term = ft
+	sref := createSession(t, p, "proj1", testDir)
+	placed := provider.OpenOptions{Window: provider.Window{Place: "auth · homeshell"}}
+
+	if _, err := p.Open(context.Background(), sref, "terminal", placed); err != nil {
+		t.Fatal(err)
+	}
+
+	want := terminal.HoldOnFailure("fake-attach", rt.starts[0].target, "--place", "auth · homeshell")
+	if len(ft.launched) != 1 || !slices.Equal(ft.launched[0], want) {
+		t.Errorf("terminal launched = %q, want [%q]", ft.launched, want)
+	}
+}
+
 func TestOpenLaunchesTerminal(t *testing.T) {
 	rt := newFakeRuntime()
 	p := newForTest(t, rt, &fakeStore{})
@@ -517,7 +560,7 @@ func TestOpenLaunchesTerminal(t *testing.T) {
 	sref := createSession(t, p, "proj1", testDir)
 	target := rt.starts[0].target
 
-	res, err := p.Open(context.Background(), sref, "terminal")
+	res, err := p.Open(context.Background(), sref, "terminal", provider.OpenOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -537,11 +580,11 @@ func TestOpenLaunchesTerminal(t *testing.T) {
 	if data["target"] != target {
 		t.Errorf("open target = %q, want %q", data["target"], target)
 	}
-	if _, err := p.Open(context.Background(), sref, "ide"); err == nil {
+	if _, err := p.Open(context.Background(), sref, "ide", provider.OpenOptions{}); err == nil {
 		t.Error("expected error for unsupported mode")
 	}
 	unknown := provider.SessionRef{ProjectID: "proj1", WorkstreamID: sref.WorkstreamID, SessionID: "nope"}
-	if _, err := p.Open(context.Background(), unknown, "terminal"); err == nil {
+	if _, err := p.Open(context.Background(), unknown, "terminal", provider.OpenOptions{}); err == nil {
 		t.Error("expected error opening an unknown session")
 	}
 }
@@ -810,7 +853,7 @@ func TestOpenAttachesAtTheRecordedLocation(t *testing.T) {
 	term := &fakeTerminal{}
 	p.term = term
 
-	if _, err := p.Open(context.Background(), ref, "terminal"); err != nil {
+	if _, err := p.Open(context.Background(), ref, "terminal", provider.OpenOptions{}); err != nil {
 		t.Fatalf("Open: %v", err)
 	}
 	if len(term.launched) != 1 {
@@ -853,7 +896,7 @@ func TestConcurrentOpenAndCaptureResumeOnce(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			_, _ = p.Open(context.Background(), ref, "terminal")
+			_, _ = p.Open(context.Background(), ref, "terminal", provider.OpenOptions{})
 		}()
 	}
 	wg.Wait()
@@ -1098,7 +1141,7 @@ func TestOpenOnASessionThatQuitIsRefused(t *testing.T) {
 	term := &fakeTerminal{}
 	p.term = term
 	ref := provider.SessionRef{ProjectID: "proj1", WorkstreamID: "ws1", SessionID: "sess-1"}
-	if _, err := p.Open(context.Background(), ref, "terminal"); !errors.Is(err, provider.ErrSessionStopped) {
+	if _, err := p.Open(context.Background(), ref, "terminal", provider.OpenOptions{}); !errors.Is(err, provider.ErrSessionStopped) {
 		t.Errorf("Open = %v, want ErrSessionStopped", err)
 	}
 	if len(rt.starts) != 0 || len(term.launched) != 0 {
@@ -1190,7 +1233,7 @@ func TestPromptAndKeyOnAGoneSessionAreRefused(t *testing.T) {
 	if err := p.SendKey(context.Background(), ref, "enter"); !errors.Is(err, provider.ErrSessionGone) {
 		t.Errorf("SendKey error = %v, want ErrSessionGone", err)
 	}
-	if _, err := p.Open(context.Background(), ref, "terminal"); !errors.Is(err, provider.ErrSessionGone) {
+	if _, err := p.Open(context.Background(), ref, "terminal", provider.OpenOptions{}); !errors.Is(err, provider.ErrSessionGone) {
 		t.Errorf("Open error = %v, want ErrSessionGone", err)
 	}
 }

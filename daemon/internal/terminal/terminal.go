@@ -334,6 +334,21 @@ func NewOSLauncher(preference func() Preference) Launcher {
 	return OSLauncher{preference: preference}
 }
 
+// WindowTitle names a window by what it holds and where that sits: the parts run
+// from the most specific to the least, as in a session, its workstream, and their
+// project. An empty part is left out, and so is one that repeats the part before.
+func WindowTitle(parts ...string) string {
+	var named []string
+	for _, part := range parts {
+		part = strings.TrimSpace(part)
+		if part == "" || (len(named) > 0 && named[len(named)-1] == part) {
+			continue
+		}
+		named = append(named, part)
+	}
+	return strings.Join(named, " · ")
+}
+
 // Launch opens a new terminal window running cmd, titled where the emulator
 // supports it. Started detached: it does not wait for the command to finish.
 func (l OSLauncher) Launch(_ context.Context, cmd []string, title string) error {
