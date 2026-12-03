@@ -64,6 +64,14 @@ describe('ShortcutsDialog', () => {
   });
 
   it.each([
+    ['Select the previous or next project', '↑↓'],
+    ['Select the first or last project', 'HomeEnd'],
+  ])('lists "%s" in the project list as %s', (label, keys) => {
+    renderDialog();
+    expect(row('In the project list', label).textContent).toBe(label + keys);
+  });
+
+  it.each([
     ['Open the focused folder', 'Enter→'],
     ['Go to the parent folder', 'BackspaceAlt+↑'],
     ['Select the folder shown', 'Ctrl+Enter'],

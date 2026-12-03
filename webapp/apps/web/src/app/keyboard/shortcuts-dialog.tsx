@@ -7,6 +7,7 @@ import {
   type KeyHelp,
   LIST_KEYS,
   platformKeys,
+  PROJECT_LIST_KEYS,
   tabStopItem,
 } from '@homeshell/components';
 import { BOUND_COMMANDS } from './keybindings';
@@ -56,6 +57,7 @@ const UNBOUND_ROWS: Row[] = [
 /** The keyboard shortcut reference, built from the keybinding table itself. */
 export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
   const anywhere = [...BOUND_COMMANDS.map(rowOf), ...UNBOUND_ROWS];
+  const projectRows = PROJECT_LIST_KEYS.map(rowOf);
   const listRows = LIST_KEYS.map(rowOf);
   const pickerRows = FOLDER_PICKER_KEYS.map(rowOf);
 
@@ -67,6 +69,7 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
       fallbackFocus={() => tabStopItem(document)}
     >
       <ShortcutTable caption="Anywhere" rows={anywhere} />
+      <ShortcutTable caption="In the project list" rows={projectRows} />
       <ShortcutTable caption="In the workstream list" rows={listRows} />
       <ShortcutTable caption="In the folder picker" rows={pickerRows} />
     </ConfirmDialog>
