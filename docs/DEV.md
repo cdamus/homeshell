@@ -161,11 +161,12 @@ What to test and at which level is in [AGENTS.md](../AGENTS.md#testing-requireme
 4. `test-macos-app`: the macOS app bundle script's tests (`packaging/macos/build-app.test.sh`),
    which do nothing on another system.
 5. `check-dev-targets`: see [Dev-target gate](#dev-target-gate).
-6. `go test -tags=dev ./...` in `daemon`. The bridge integration test (`sbridge/bridgecli`) runs
+6. `check-macos-target`: see [macOS target gate](#macos-target-gate).
+7. `go test -tags=dev ./...` in `daemon`. The bridge integration test (`sbridge/bridgecli`) runs
    the real `bridge serve`, with the test binary itself as the bridge.
-7. `go test ./internal/...` in `desktop`, which needs no webview. On macOS the `appmenu` tests
+8. `go test ./internal/...` in `desktop`, which needs no webview. On macOS the `appmenu` tests
    build a real menu bar, so they need a logged-in GUI session.
-8. `pnpm nx run-many -t test` in `webapp`: vitest for every project.
+9. `pnpm nx run-many -t test` in `webapp`: vitest for every project.
 
 Single tests:
 
@@ -298,6 +299,16 @@ When e2e fails strangely:
 Why: no other test runs these targets, and CI never does. A `.PHONY` target with no recipe exits
 `0`, and the e2e suite pins its own token, so a broken `make dev` would otherwise stay green.
 
+### macOS target gate
+
+`check-macos-target` (part of `make test`, a no-op off macOS) checks that a target run as a goal
+of its own gets `MACOSX_DEPLOYMENT_TARGET` and the matching `CGO_CFLAGS` (via
+`print-macos-target`).
+
+Why: a binary built without them targets the SDK's macOS, and `make app-macos` then refuses to
+bundle it. Setting them on the packaging targets alone misses `make build-desktop app-macos`,
+where the shell is built before `app-macos` asks for it.
+
 ## Lint
 
 `make lint` runs:
@@ -363,7 +374,7 @@ pull request cancels its running checks.
 | Docs lint and release scripts | `docs-lint` and its tests, `release.test.sh`, `favicon.test.sh`, `check-icon` |
 | Daemon | `go mod tidy` check, `go vet`, `go test -tags=dev`, cross-compile |
 | Desktop shell | `go mod tidy` check, vet and test `./internal/...`, `make build-desktop` |
-| Desktop shell on macOS | Vet and test `./internal/...`, `make build-desktop`, `build-app.test.sh` |
+| Desktop shell on macOS | The same vet, test, and build, `build-app.test.sh`, `check-macos-target` |
 | Webapp | `nx run-many -t lint typecheck test`, production build |
 | Binary build & e2e | `make build`, `make test-e2e`; lists failed and flaky tests, uploads Playwright output |
 
@@ -441,8 +452,10 @@ A release contains:
   `make app-macos`; `make dmg` then wraps it in a disk image with an `/Applications` link.
 - The macOS app runs on macOS 13 or later (`MACOS_MIN` in the `Makefile`), and `build-app.sh`
   fails if a binary needs a later one. Why: without the deployment target cgo links for the
-  runner's SDK, and the app refuses older systems. The daemon gets the minimum of the Go that
-  built it, whatever the target, so a Go that needs a later macOS means raising `MACOS_MIN`.
+  runner's SDK, and the app refuses older systems. Every `make` recipe on macOS gets the target,
+  so any goal builds binaries the bundle accepts (see [macOS target gate](#macos-target-gate)).
+  The daemon gets the minimum of the Go that built it, whatever the target, so a Go that needs a
+  later macOS means raising `MACOS_MIN`.
 - Publishing uses the `SCP_USERNAME`, `SCP_KEY` and `SCP_PASSPHRASE` organization secrets for
   `projects-storage.eclipse.org` (Otterdog). Forks build but never publish.
 
