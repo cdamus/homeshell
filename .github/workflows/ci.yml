@@ -108,6 +108,9 @@ jobs:
       - name: Test the app bundle script
         working-directory: .
         run: bash packaging/macos/build-app.test.sh
+      - name: Check that every make goal gets the deployment target
+        working-directory: .
+        run: make check-macos-target
 
   webapp:
     name: Webapp (lint, typecheck, test, build)
