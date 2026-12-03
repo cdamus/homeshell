@@ -455,7 +455,7 @@ These act on the daemon's host.
 | `GET /browse?path=&showHidden=` | | `{path, parent, entries: [{name, path, isDir}]}` |
 | `POST /browse/native` | `{path?}` | `{path}` or `{cancelled: true}` |
 | `POST /open-url` | `{url}` | `{opened: true}` |
-| `GET /terminal-emulators` | | `{automatic, emulators: [{id, label, installed}]}` |
+| `GET /terminal-emulators` | | `{automatic, emulators: [{id, label, installed, profiles?}]}` |
 | `POST /notifications/test` | `{style?}` | `{style, channels}` |
 
 - **Browse** lists the subdirectories of `path` (default `~`), sorted, hidden ones only with
@@ -469,7 +469,8 @@ These act on the daemon's host.
 - Native browse and open URL are `409` on a public bind. Why: the window would open on the
   daemon's screen, not the caller's.
 - **Terminal emulators** lists this platform's emulators, whether each is installed, and what the
-  automatic choice resolves to. Detected per request.
+  automatic choice resolves to. Detected per request. `profiles` are the names `terminal.profile`
+  can take; only an emulator whose windows take a profile has the field (Terminal on macOS).
 - **Test notification** delivers a sample through the channels `style` selects (`none`,
   `in-app`, `native`, `both`; default the configured one), the same path a real one takes.
 - Long-lived requests (native browse, the streams) work because the server bounds only header

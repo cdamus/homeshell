@@ -138,10 +138,15 @@ shell, and "open with" entries that run in a terminal.
 |---|---|---|
 | `terminal.emulator` | `auto` | `auto`, `custom`, or the ID of an emulator listed for this platform |
 | `terminal.command` | `""` | For `custom`: a shell line with `{command}` where the command goes |
+| `terminal.profile` | `""` | The emulator profile windows open with; empty is its default |
 
 - `auto` uses `$TERMINAL` when it is on `PATH` (not on macOS), else the first installed emulator.
 - The settings page lists the emulators for this platform and marks which are installed.
 - Windows opened with `custom` have no title.
+- `terminal.profile` applies to Terminal on macOS, the one emulator that lists profiles. A
+  profile Terminal no longer has leaves the window in its default one. Why a profile: Terminal
+  composes a window's title from its profile's settings, so a profile of HomeShell's own can
+  show only the title HomeShell gives the window.
 
 ### Notifications
 
