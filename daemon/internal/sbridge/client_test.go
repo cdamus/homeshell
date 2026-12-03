@@ -38,6 +38,7 @@ func TestDumpWireContract(t *testing.T) {
 		valid         bool
 	}{
 		{"signals", `{"screen":"output\n","osc_title":"title","osc_progress":"4;0"}`, true},
+		{"attached terminal", `{"screen":"","osc_title":"","osc_progress":null,"terminal_pid":4711}`, true},
 		{"capture failure is not a dead bridge", `{"error":"emulator failed","osc_progress":null}`, true},
 		{"empty screen", `{"screen":"","osc_title":"","osc_progress":null}`, true},
 		{"empty response", "", false},
@@ -59,6 +60,9 @@ func TestDumpWireContract(t *testing.T) {
 			}
 			if tt.name == "signals" && (snap.Screen != "output\n" || snap.OSCTitle != "title" || snap.OSCProgress == nil || *snap.OSCProgress != "4;0") {
 				t.Fatalf("signals=%+v", snap)
+			}
+			if (tt.name == "attached terminal") != (snap.TerminalPID == 4711) {
+				t.Fatalf("terminal_pid=%d", snap.TerminalPID)
 			}
 			if tt.name == "capture failure is not a dead bridge" && snap.Error != "emulator failed" {
 				t.Fatal(snap)

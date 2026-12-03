@@ -430,6 +430,11 @@ the agent's PTY and serves screen snapshots on a unix socket; the wire format is
 - **Polling.** Every refresh interval (a provider setting) each provider reads one bounded snapshot
   per session over the socket (`sbridge.Dump`), in parallel (`provider.Fanout`) with a
   per-read budget. Why: one hung bridge must not stall the tick.
+- **One terminal per session.** A second attach disconnects the first, so opening a session
+  first looks for the terminal already attached. The bridge names that process in its snapshot
+  (`terminal_pid`), and `terminal.Raise` brings its window forward by the process's controlling
+  terminal. Only Terminal.app can be asked for a tab by its terminal, so elsewhere, and for a
+  bridge started before it reported the process, a new window opens as before.
 - Before resuming a session, `Runtime.LocateElsewhere` checks recorded socket paths for a
   bridge still serving it. Why: never run a second copy of a live agent.
 - The bridge is Unix only, so on Windows HomeShell runs inside WSL ([Releases](DEV.md#releases)).

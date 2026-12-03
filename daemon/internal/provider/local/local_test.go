@@ -110,6 +110,20 @@ type fakeRuntime struct {
 	// exits are the recorded exits LastExit reports, keyed by the recorded
 	// location, or by target for a session without one.
 	exits map[string]sbridge.Exit
+	// terminals holds, by target, the process attached as its terminal.
+	terminals map[string]int
+	// terminalHook runs before AttachedTerminal takes mu, so it may call back
+	// into the provider.
+	terminalHook func()
+}
+
+func (f *fakeRuntime) AttachedTerminal(_ context.Context, target, _ string) int {
+	if f.terminalHook != nil {
+		f.terminalHook()
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.terminals[target]
 }
 
 func newFakeRuntime() *fakeRuntime {
@@ -308,9 +322,27 @@ type fakeTerminal struct {
 	launched [][]string
 	titles   []string
 	err      error
+	// windows holds the processes whose window can be raised; raised records
+	// every process Raise was asked about.
+	windows map[int]bool
+	raised  []int
+	// hook runs at the start of Raise and Launch, so it may call back into the
+	// provider.
+	hook func()
+}
+
+func (f *fakeTerminal) Raise(_ context.Context, pid int) bool {
+	if f.hook != nil {
+		f.hook()
+	}
+	f.raised = append(f.raised, pid)
+	return f.windows[pid]
 }
 
 func (f *fakeTerminal) Launch(_ context.Context, cmd []string, title string) error {
+	if f.hook != nil {
+		f.hook()
+	}
 	if f.err != nil {
 		return f.err
 	}
@@ -843,6 +875,95 @@ func TestStopAddressesALegacyLocationWithNoRecordedSocket(t *testing.T) {
 	}
 	if len(rt.stops) != 0 {
 		t.Errorf("also stopped by target (%v), which addresses the wrong socket", rt.stops)
+	}
+}
+
+// A session takes one terminal: a second attach disconnects the first. So Open
+// brings the window already attached forward, and opens another only when
+// there is none it can bring forward.
+func TestOpenRaisesTheTerminalAlreadyAttached(t *testing.T) {
+	tests := []struct {
+		name         string
+		attached     int
+		windows      map[int]bool
+		wantRaised   []int
+		wantLaunches int
+	}{
+		{name: "no terminal attached", wantLaunches: 1},
+		{name: "an attached terminal whose window comes forward", attached: 4711, windows: map[int]bool{4711: true}, wantRaised: []int{4711}},
+		{name: "an attached terminal with no window to raise", attached: 4711, wantRaised: []int{4711}, wantLaunches: 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rt := newFakeRuntime()
+			p := newForTest(t, rt, &fakeStore{})
+			term := &fakeTerminal{windows: tt.windows}
+			p.term = term
+			sref := createSession(t, p, "proj1", testDir)
+			target := rt.starts[0].target
+			rt.terminals = map[string]int{target: tt.attached}
+
+			res, err := p.Open(context.Background(), sref, "terminal", provider.OpenOptions{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !slices.Equal(term.raised, tt.wantRaised) {
+				t.Errorf("raised %v, want %v", term.raised, tt.wantRaised)
+			}
+			if len(term.launched) != tt.wantLaunches {
+				t.Errorf("terminal launches = %d, want %d", len(term.launched), tt.wantLaunches)
+			}
+			var data map[string]string
+			if err := json.Unmarshal(res.Data, &data); err != nil || data["target"] != target {
+				t.Errorf("open result = %s (%v), want target %q", res.Data, err, target)
+			}
+		})
+	}
+}
+
+// Asking the bridge for the attached terminal and Terminal.app for its window
+// can each take seconds, which the provider's polls and other actions must not
+// wait out.
+func TestOpenAsksForTheTerminalWithoutHoldingTheLock(t *testing.T) {
+	tests := []struct {
+		name     string
+		attached int
+		windows  map[int]bool
+		// wantSteps counts the report, the raise, and the launch.
+		wantSteps int
+	}{
+		{name: "no terminal attached", wantSteps: 2},
+		{name: "an attached terminal whose window comes forward", attached: 4711, windows: map[int]bool{4711: true}, wantSteps: 2},
+		{name: "an attached terminal with no window to raise", attached: 4711, wantSteps: 3},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rt := newFakeRuntime()
+			p := newForTest(t, rt, &fakeStore{})
+			steps, locked := 0, 0
+			unlocked := func() {
+				steps++
+				if !p.mu.TryLock() {
+					locked++
+					return
+				}
+				p.mu.Unlock()
+			}
+			p.term = &fakeTerminal{windows: tt.windows, hook: unlocked}
+			sref := createSession(t, p, "proj1", testDir)
+			rt.terminals = map[string]int{rt.starts[0].target: tt.attached}
+			rt.terminalHook = unlocked
+
+			if _, err := p.Open(context.Background(), sref, "terminal", provider.OpenOptions{}); err != nil {
+				t.Fatal(err)
+			}
+			if steps != tt.wantSteps {
+				t.Errorf("ran %d steps, want %d", steps, tt.wantSteps)
+			}
+			if locked != 0 {
+				t.Errorf("%d of %d steps ran with the provider locked", locked, steps)
+			}
+		})
 	}
 }
 

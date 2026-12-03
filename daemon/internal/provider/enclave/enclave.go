@@ -396,13 +396,18 @@ func (p *Provider) Open(ctx context.Context, ref provider.SessionRef, mode strin
 	}
 	// A missing host socket cannot be attached to; let Watch recover it. Other
 	// uncertain captures need not prevent opening a potentially live bridge.
-	if _, err := p.captureSnapshot(ctx, record.target()); errors.Is(err, sbridge.ErrNotServing) {
+	snapshot, err := p.captureSnapshot(ctx, record.target())
+	if errors.Is(err, sbridge.ErrNotServing) {
 		return provider.OpenResult{}, fmt.Errorf("cannot open enclave terminal: %w", err)
 	}
-	attach := sbridge.PlaceAttach(p.bridges.runtime.AttachCommand(record.target()), opts.Window.Place)
-	cmd := terminal.HoldOnFailure(attach...)
-	if err := p.term.Launch(context.Background(), cmd, opts.Window.TitleOr(ref.SessionID)); err != nil {
-		return provider.OpenResult{}, fmt.Errorf("open terminal: %w", err)
+	// A session takes one terminal, so a second window would disconnect the
+	// first.
+	if err != nil || !terminal.Raise(ctx, p.term, snapshot.TerminalPID) {
+		attach := sbridge.PlaceAttach(p.bridges.runtime.AttachCommand(record.target()), opts.Window.Place)
+		cmd := terminal.HoldOnFailure(attach...)
+		if err := p.term.Launch(context.Background(), cmd, opts.Window.TitleOr(ref.SessionID)); err != nil {
+			return provider.OpenResult{}, fmt.Errorf("open terminal: %w", err)
+		}
 	}
 	return provider.OpenResult{Mode: "terminal", Data: marshalJSON(map[string]string{"status": "launched"})}, nil
 }

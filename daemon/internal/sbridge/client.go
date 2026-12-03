@@ -57,6 +57,10 @@ type Snapshot struct {
 	OSCProgress *string `json:"osc_progress"`
 	// Error is set when the emulator failed; the agent keeps running.
 	Error string `json:"error,omitempty"`
+	// TerminalPID is the process attached as the session's terminal, as the
+	// bridge's host numbers it. Zero when no terminal is attached, or when the
+	// bridge cannot tell.
+	TerminalPID int `json:"terminal_pid,omitempty"`
 }
 
 // Exit is the record `bridge serve --exit-file` writes when the agent exits,

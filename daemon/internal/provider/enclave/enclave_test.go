@@ -466,6 +466,10 @@ func TestSessionSchemasFallback(t *testing.T) {
 type fakeLauncher struct {
 	launched [][]string
 	titles   []string
+	// windows holds the processes whose window can be raised; raised records
+	// every process Raise was asked about.
+	windows map[int]bool
+	raised  []int
 }
 
 func (f *fakeLauncher) Launch(_ context.Context, cmd []string, title string) error {
@@ -474,10 +478,48 @@ func (f *fakeLauncher) Launch(_ context.Context, cmd []string, title string) err
 	return nil
 }
 
-// Focus is unused here: Enclave attaches a fresh terminal on every open (it has
-// no way to ask a container whether one is already attached — GAP), so nothing
-// asks for a window to be raised.
-func (f *fakeLauncher) Focus(context.Context, string) error { return nil }
+func (f *fakeLauncher) Raise(_ context.Context, pid int) bool {
+	f.raised = append(f.raised, pid)
+	return f.windows[pid]
+}
+
+// Open brings forward the terminal already attached to the session, and opens
+// another only when there is none it can bring forward.
+func TestOpenRaisesTheTerminalAlreadyAttached(t *testing.T) {
+	tests := []struct {
+		name         string
+		attached     int
+		windows      map[int]bool
+		wantRaised   []int
+		wantLaunches int
+	}{
+		{name: "no terminal attached", wantLaunches: 1},
+		{name: "an attached terminal whose window comes forward", attached: 4711, windows: map[int]bool{4711: true}, wantRaised: []int{4711}},
+		{name: "an attached terminal with no window to raise", attached: 4711, wantRaised: []int{4711}, wantLaunches: 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p, _, bridge, project := bridgeProvider(t)
+			created := createBridge(t, p, project)
+			bridge.mu.Lock()
+			bridge.snap.TerminalPID = tt.attached
+			bridge.mu.Unlock()
+			launcher := &fakeLauncher{windows: tt.windows}
+			p.term = launcher
+
+			result, err := p.Open(context.Background(), provider.SessionRef{ProjectID: project.ID, SessionID: created.ID}, "terminal", provider.OpenOptions{})
+			if err != nil || result.Mode != "terminal" {
+				t.Fatalf("open=%v err=%v", result, err)
+			}
+			if !slices.Equal(launcher.raised, tt.wantRaised) {
+				t.Errorf("raised %v, want %v", launcher.raised, tt.wantRaised)
+			}
+			if len(launcher.launched) != tt.wantLaunches {
+				t.Errorf("terminal launches = %d, want %d", len(launcher.launched), tt.wantLaunches)
+			}
+		})
+	}
+}
 
 func TestOpenTerminal(t *testing.T) {
 	p, _, bridge, project := bridgeProvider(t)

@@ -153,6 +153,10 @@ title the agent sets takes the session's part, and the workstream and project st
 | `terminal.profile` | `""` | The emulator profile windows open with; empty is its default |
 
 - `auto` uses `$TERMINAL` when it is on `PATH` (not on macOS), else the first installed emulator.
+- Opening a session that already has a terminal attached brings that window forward instead of
+  opening another, when the terminal runs in Terminal.app. In any other emulator a new window
+  opens and the earlier one is disconnected
+  ([Session bridge](ARCHITECTURE.md#session-bridge)).
 - The settings page lists the emulators for this platform and marks which are installed.
 - Windows opened with `custom` have no title.
 - `terminal.profile` applies to Terminal on macOS, the one emulator that lists profiles. A
