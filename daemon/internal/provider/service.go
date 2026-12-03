@@ -1171,7 +1171,7 @@ func (s *Service) openLink(ctx context.Context, ref WorkstreamRef, ws domain.Wor
 		if merr != nil {
 			return OpenResult{}, merr
 		}
-		return OpenResult{Mode: domain.LinkModeFor(linkID), Data: data}, nil
+		return OpenResult{Mode: domain.LinkModeFor(linkID), Data: data, Session: &sref}, nil
 	}
 	if anyOpener {
 		return OpenResult{}, fmt.Errorf("%w: no session declares the link %q", ErrUnknownOpenMode, linkID)
@@ -1227,7 +1227,12 @@ func (s *Service) openSessionShell(ctx context.Context, ref WorkstreamRef, ws do
 		if !ok {
 			return OpenResult{}, fmt.Errorf("%w: session %q runs on this host", ErrUnknownOpenMode, sessionID)
 		}
-		return opener.OpenShell(ctx, SessionRef{ProjectID: ref.ProjectID, WorkstreamID: ref.WorkstreamID, SessionID: sessionID})
+		sref := SessionRef{ProjectID: ref.ProjectID, WorkstreamID: ref.WorkstreamID, SessionID: sessionID}
+		res, err := opener.OpenShell(ctx, sref)
+		if err == nil {
+			res.Session = &sref
+		}
+		return res, err
 	}
 	return OpenResult{}, fmt.Errorf("%w: no session %q in this workstream", ErrNoShellEnvironment, sessionID)
 }

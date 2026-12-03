@@ -204,6 +204,11 @@ export interface SessionRowProps {
    */
   onSeen?: () => void;
   /**
+   * Called whenever the row expands, in any state: the user is looking at the
+   * session, which lets the daemon withdraw its notifications.
+   */
+  onView?: () => void;
+  /**
    * Sends a line of text to the session. When set (the provider supports
    * one-off prompts) and the session is not in a terminal state, the expanded
    * panel shows a text input + Send. A stopped or done session has no live
@@ -307,6 +312,7 @@ export function SessionRow({
   onRemove,
   onRename,
   onSeen,
+  onView,
   onPrompt,
   onSendKey,
   onAttachImage,
@@ -801,6 +807,7 @@ export function SessionRow({
   // overlay — looking at the session counts as seeing it.
   const toggleExpanded = () => {
     if (seenable) onSeen?.();
+    if (!expanded) onView?.();
     answerPending.current = null;
     setExpanded((open) => !open);
   };
@@ -914,6 +921,7 @@ export function SessionRow({
     actions: () => actions,
     expand: () => {
       if (seenable) onSeen?.();
+      onView?.();
       setExpanded(true);
       answerPending.current = Date.now() + ANSWER_FOCUS_MS;
       setAnswerRequest((count) => count + 1);

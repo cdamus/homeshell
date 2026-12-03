@@ -434,6 +434,9 @@ type Capabilities struct {
 type OpenResult struct {
 	Mode string          `json:"mode"`
 	Data json.RawMessage `json:"data"`
+	// Session is the one session the open used, as a session's shell or a link
+	// its provider declares; nil otherwise. The daemon's own business.
+	Session *SessionRef `json:"-"`
 }
 
 // SessionSchemaOption is one session type a provider offers in a workstream: a

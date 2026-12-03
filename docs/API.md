@@ -318,6 +318,7 @@ Paths are under `/api/projects/{projectId}`; `{ws}` stands for `/workstreams/{wo
 | `POST {s}/key` | `{key}` | |
 | `POST {s}/image` | Raw PNG or JPEG bytes | `{path}` |
 | `POST {s}/open` | `{mode?}` | Open result |
+| `POST {s}/viewed` | | `204` |
 | `PATCH {s}` | `{title}` | |
 | `DELETE {s}/title` | | |
 | `DELETE {s}` | | |
@@ -380,6 +381,10 @@ Paths are under `/api/projects/{projectId}`; `{ws}` stands for `/workstreams/{wo
 - **Key** sends one of `up`, `down`, `left`, `right`, `enter`, `escape`, `tab`, for navigating
   an agent's menu (`provider.SessionKeys`); another key is `400`.
 - **Open** `mode` defaults to `terminal`.
+- **Viewed** says the user is looking at the session; `404` for a session the daemon does not
+  hold. It and every other successful session action, as well as opening a session's shell or
+  link from its workstream, withdraw the session's native notifications on macOS
+  ([ARCHITECTURE.md](ARCHITECTURE.md#macos-notifications)).
 - **Rename** sets a title that overrides the provider's, kept across polls; body at most 4 KiB
   (`413`).
   An empty title is `400`; restoring the provider's title is `DELETE {s}/title`.

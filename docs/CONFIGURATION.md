@@ -160,6 +160,14 @@ shell, and "open with" entries that run in a terminal.
 - `quietSeconds` ranges from 0 (off) to 3600. Why: state is read off the terminal screen and
   can flicker, and each flicker would otherwise notify.
 - Picking a style or sound on the settings page sends a test notification or plays the sound.
+- On macOS, the desktop app posts native notifications as HomeShell: they carry its name and
+  icon, and clicking one brings HomeShell forward and shows the session it is about. Its Open
+  Terminal button opens the session's terminal instead and leaves HomeShell where it is. macOS
+  asks once whether to allow them, and shows none while they are turned off for HomeShell in
+  System Settings.
+- A daemon started outside the app on macOS posts through `osascript`, so its notifications
+  belong to Script Editor
+  ([macOS notifications](ARCHITECTURE.md#macos-notifications)).
 
 ## Log level
 

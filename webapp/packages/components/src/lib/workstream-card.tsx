@@ -92,6 +92,8 @@ export interface WorkstreamCardProps {
   canPromptSession?: (session: Session) => boolean;
   /** Marks a session seen (clears its `done` overlay) when its row is clicked. */
   onSeenSession?: (sessionId: string) => void;
+  /** Says the user is looking at a session, whenever its row expands. */
+  onViewSession?: (sessionId: string) => void;
   /** Deletes the workstream. When omitted, no delete action is shown. */
   onDelete?: (opts: DeleteWorkstreamOptions) => void;
   /** Renames the workstream, resolving to null on success or an error message. */
@@ -186,6 +188,7 @@ export function WorkstreamCard({
   onTakeOverSession,
   onRenameSession,
   onSeenSession,
+  onViewSession,
   onPromptSession,
   onSendKeySession,
   onAttachImageSession,
@@ -540,6 +543,7 @@ export function WorkstreamCard({
             : undefined
         }
         onSeen={onSeenSession ? () => onSeenSession(session.id) : undefined}
+        onView={onViewSession ? () => onViewSession(session.id) : undefined}
         onPrompt={
           prompt && onPromptSession
             ? (text) => onPromptSession(session.id, text)
