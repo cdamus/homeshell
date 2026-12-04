@@ -105,6 +105,9 @@ jobs:
       - name: Build the shell
         working-directory: .
         run: make build-desktop
+      - name: Test the app bundle script
+        working-directory: .
+        run: bash packaging/macos/build-app.test.sh
 
   webapp:
     name: Webapp (lint, typecheck, test, build)
