@@ -158,12 +158,14 @@ What to test and at which level is in [AGENTS.md](../AGENTS.md#testing-requireme
 1. `test-docs-lint`: the docs lint's own tests (`scripts/docs-lint/lint.test.sh`).
 2. `test-release-scripts`: `scripts/release.test.sh`.
 3. `test-icon`: the favicon script's tests (`packaging/favicon.test.sh`).
-4. `check-dev-targets`: see [Dev-target gate](#dev-target-gate).
-5. `go test -tags=dev ./...` in `daemon`. The bridge integration test (`sbridge/bridgecli`) runs
+4. `test-macos-app`: the macOS app bundle script's tests (`packaging/macos/build-app.test.sh`),
+   which do nothing on another system.
+5. `check-dev-targets`: see [Dev-target gate](#dev-target-gate).
+6. `go test -tags=dev ./...` in `daemon`. The bridge integration test (`sbridge/bridgecli`) runs
    the real `bridge serve`, with the test binary itself as the bridge.
-6. `go test ./internal/...` in `desktop`, which needs no webview. On macOS the `appmenu` tests
+7. `go test ./internal/...` in `desktop`, which needs no webview. On macOS the `appmenu` tests
    build a real menu bar, so they need a logged-in GUI session.
-7. `pnpm nx run-many -t test` in `webapp`: vitest for every project.
+8. `pnpm nx run-many -t test` in `webapp`: vitest for every project.
 
 Single tests:
 
@@ -361,7 +363,7 @@ pull request cancels its running checks.
 | Docs lint and release scripts | `docs-lint` and its tests, `release.test.sh`, `favicon.test.sh`, `check-icon` |
 | Daemon | `go mod tidy` check, `go vet`, `go test -tags=dev`, cross-compile |
 | Desktop shell | `go mod tidy` check, vet and test `./internal/...`, `make build-desktop` |
-| Desktop shell on macOS | Vet and test `./internal/...`, `make build-desktop` |
+| Desktop shell on macOS | Vet and test `./internal/...`, `make build-desktop`, `build-app.test.sh` |
 | Webapp | `nx run-many -t lint typecheck test`, production build |
 | Binary build & e2e | `make build`, `make test-e2e`; lists failed and flaky tests, uploads Playwright output |
 
@@ -437,9 +439,10 @@ A release contains:
   `packaging/macos/build-app.sh`).
 - `packaging/macos/build-app.sh` assembles `HomeShell.app` for both `make dmg` and
   `make app-macos`; `make dmg` then wraps it in a disk image with an `/Applications` link.
-- The macOS app targets macOS 12 (`MACOS_MIN` in the `Makefile`), the oldest release Go
-  supports, and `build-app.sh` fails if a binary targets another. Why: without it cgo links for
-  the runner's SDK, and the app refuses older systems.
+- The macOS app runs on macOS 13 or later (`MACOS_MIN` in the `Makefile`), and `build-app.sh`
+  fails if a binary needs a later one. Why: without the deployment target cgo links for the
+  runner's SDK, and the app refuses older systems. The daemon gets the minimum of the Go that
+  built it, whatever the target, so a Go that needs a later macOS means raising `MACOS_MIN`.
 - Publishing uses the `SCP_USERNAME`, `SCP_KEY` and `SCP_PASSPHRASE` organization secrets for
   `projects-storage.eclipse.org` (Otterdog). Forks build but never publish.
 

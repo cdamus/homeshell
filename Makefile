@@ -24,17 +24,18 @@ DESKTOP_DIR := desktop
 DESKTOP_BIN := $(BIN_DIR)/homeshell-desktop
 MAC_APP   := $(BIN_DIR)/HomeShell.app
 MAC_ICNS  := $(BIN_DIR)/homeshell.icns
-# The oldest macOS the app runs on: Go's own minimum. Without a deployment
-# target clang builds for the SDK's macOS. MACOS_CGO_CFLAGS repeats it because
-# the Go build cache ignores MACOSX_DEPLOYMENT_TARGET, and would otherwise link
-# cgo objects compiled for another macOS.
-MACOS_MIN := 12.0
+# The oldest macOS the app runs on. Without a deployment target clang builds
+# for the SDK's macOS. MACOS_CGO_CFLAGS repeats it because the Go build cache
+# ignores MACOSX_DEPLOYMENT_TARGET, and would otherwise link cgo objects
+# compiled for another macOS. What Go links itself gets Go's own minimum
+# whatever is set here, and that must not be later than this one.
+MACOS_MIN := 13.0
 MACOS_CGO_CFLAGS := -O2 -g -mmacosx-version-min=$(MACOS_MIN)
 WEB_DIST  := webapp/apps/web/dist
 FAVICON   := webapp/apps/web/public/favicon.svg
 EMBED_DIR := daemon/internal/webui/dist
 
-.PHONY: all help setup check-tools build build-webapp embed build-daemon build-desktop check-webview check-desktop-linkage archive deb deb-quick rpm dmg app-macos icon check-icon test-icon run run-local run-desktop run-desktop-local dev dev-local dev-demo dev-daemon dev-update dev-update-build dev-update-server dev-update-daemon dev-webapp test test-docs-lint test-release-scripts test-e2e check-dev-targets print-dev-token lint docs-lint fmt clean
+.PHONY: all help setup check-tools build build-webapp embed build-daemon build-desktop check-webview check-desktop-linkage archive deb deb-quick rpm dmg app-macos icon check-icon test-icon test-macos-app run run-local run-desktop run-desktop-local dev dev-local dev-demo dev-daemon dev-update dev-update-build dev-update-server dev-update-daemon dev-webapp test test-docs-lint test-release-scripts test-e2e check-dev-targets print-dev-token lint docs-lint fmt clean
 
 all: build
 
@@ -184,6 +185,10 @@ check-icon:
 
 test-icon:
 	bash packaging/favicon.test.sh
+
+## test-macos-app  test the macOS app bundle script (macOS only; run by `make test`)
+test-macos-app:
+	bash packaging/macos/build-app.test.sh
 
 ## archive      build the standalone dist/homeshell-<os>-<arch>.tar.gz (web UI embedded)
 ##              Usage: make archive [GOOS=linux GOARCH=arm64] [BUILD_CHANNEL=rolling]
@@ -377,7 +382,7 @@ dev-webapp:
 	cd webapp/apps/web && $(PNPM) exec vite dev
 
 ## test         run daemon and webapp unit tests (+ docs-lint, release-script and dev-target gates)
-test: test-docs-lint test-release-scripts test-icon check-dev-targets
+test: test-docs-lint test-release-scripts test-icon test-macos-app check-dev-targets
 	cd daemon && $(GO) test -tags=dev ./...
 	cd $(DESKTOP_DIR) && $(GO) test ./internal/...
 	cd webapp && $(PNPM) nx run-many -t test
