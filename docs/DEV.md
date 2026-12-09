@@ -176,17 +176,25 @@ cd webapp/apps/web-e2e && pnpm exec playwright test src/api/logs.spec.ts
 
 ### End-to-end
 
-`make test-e2e` runs both Playwright suites (`webapp/apps/web-e2e/playwright.config.ts`):
+`make test-e2e` runs every Playwright project (`webapp/apps/web-e2e/playwright.config.ts`);
+`E2E_ARGS` passes arguments to Playwright, such as `E2E_ARGS='--project=api'`:
 
 - `api`: black-box HTTP against the daemon, no browser.
-- `ui`: Chromium against Vite, which proxies to the daemon as in `make dev`.
+- `ui`: Chromium against Vite, which proxies to the daemon as in `make dev`. It emulates
+  Desktop Chrome on Linux on every host.
+- `ui-mac`: the keyboard specs of `ui`, which the project's `testMatch` names, in Desktop Chrome
+  on macOS, where the app's keys differ.
+
+A spec presses the app's Ctrl/Cmd as `` `${mod}+K` `` with the `mod` fixture of `src/fixtures.ts`,
+and checks the `mac` fixture for what else differs. Both follow the project's user agent, as the
+app's `isMac` does. Lint rejects `ControlOrMeta`, which follows the host instead.
 
 Playwright starts both servers itself:
 
 ```mermaid
 flowchart LR
   P[Playwright] -->|api suite| D["daemon (root/bin/homeshell, -demo)<br/>127.0.0.1:port, db/e2e"]
-  P -->|ui suite| C[Chromium] --> V["Vite<br/>127.0.0.1:port+1"] -->|/api + token| D
+  P -->|ui and ui-mac suites| C[Chromium] --> V["Vite<br/>127.0.0.1:port+1"] -->|/api + token| D
   P -->|some specs| I["isolated daemons<br/>127.0.0.1:0, root/h/…"]
 ```
 
@@ -358,10 +366,12 @@ pull request cancels its running checks.
 | Daemon | `go mod tidy` check, `go vet`, `go test -tags=dev`, cross-compile |
 | Desktop shell | `go mod tidy` check, vet and test `./internal/...`, `make build-desktop` |
 | Webapp | `nx run-many -t lint typecheck test`, production build |
-| Binary build & e2e | `make build`, `make test-e2e`; lists failed and flaky tests, uploads Playwright output |
+| Binary build & e2e | `make build`, `make test-e2e` of `api` and `ui`; lists failed and flaky tests, uploads output |
 
 - CI calls the steps directly rather than `make test` or `make lint`. A step added to one of
   those targets must be added to `ci.yml` too.
+- The e2e job leaves `ui-mac` out. Why: each CI runner runs the UI specs for its own platform,
+  which here is Linux. A local `make test-e2e` runs `ui-mac` too.
 - The daemon job cross-compiles for macOS. Why: every CI job runs on Ubuntu while releases also
   build on macOS, so a Linux-only syscall would break only in the release build.
 - `release-assets-smoke.yml` builds every release artifact for a pull request that touches
