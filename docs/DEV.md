@@ -369,7 +369,7 @@ pull request cancels its running checks.
 | Desktop shell | `go mod tidy` check, vet and test `./internal/...`, `make build-desktop` |
 | Webapp | `nx run-many -t lint typecheck test`, production build |
 | Binary build & e2e | `make build`, `make test-e2e` of `api` and `ui`; lists failed and flaky tests, uploads output |
-| macOS | `go test -tags=dev` in `daemon`, `make build`, e2e `api` and `ui-mac`; lists and uploads as above |
+| macOS | `make build`, `make test-e2e` of `api` and `ui-mac`; lists and uploads as above; `go test -tags=dev` |
 
 - CI calls the steps directly rather than `make test` or `make lint`. A step added to one of
   those targets must be added to `ci.yml` too.
@@ -377,7 +377,8 @@ pull request cancels its running checks.
   Linux-only syscall in seconds.
 - The `macos` job runs on `macos-15`. Why: tests that passed on Linux have failed on macOS,
   where developers run them too. It leaves `ui` to Linux and runs `ui-mac`, the keyboard specs
-  as on a Mac, which Linux leaves to it.
+  as on a Mac, which Linux leaves to it. Its daemon tests run last, even after a failed e2e
+  step. Why: one runner reports both, and a failed Go test doesn't hide the e2e results.
 - `release-assets-smoke.yml` builds every release artifact for a pull request that touches
   packaging (`Makefile`, `debian/`, `packaging/`, the asset workflow, `go.mod`) or the desktop
   app's cgo code (`desktop/cmd/`). It publishes nothing. Why `desktop/cmd/`: the CI desktop job
