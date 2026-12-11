@@ -47,6 +47,7 @@ const KEY_LABELS: Record<string, string> = {
 const MAC_KEY_LABELS: Record<string, string> = {
   backspace: '⌫',
   delete: '⌦',
+  enter: '↩',
 };
 
 /** A key as KeyboardEvent.key names it: `arrowup` is `ArrowUp`. */
@@ -114,6 +115,45 @@ export function isDeleteKey(event: KeyboardEvent, mac = isMac()): boolean {
  */
 export function deleteKey(mac = isMac()): string {
   return mac ? 'mod+backspace' : 'delete';
+}
+
+/**
+ * Whether a keypress asks to open the focused item: on a Mac Cmd+O or Cmd+Down,
+ * as in Finder, and Enter everywhere else.
+ */
+export function isOpenKey(event: KeyboardEvent, mac = isMac()): boolean {
+  if (event.altKey || event.ctrlKey || event.shiftKey) return false;
+  if (!mac) return event.key === 'Enter' && !event.metaKey;
+  return (
+    Boolean(event.metaKey) &&
+    (event.key.toLowerCase() === 'o' || event.key === 'ArrowDown')
+  );
+}
+
+/**
+ * The key that buttons and tooltips name for isOpenKey, in the notation of
+ * Stroke: Cmd+O on a Mac and Enter everywhere else.
+ */
+export function openKey(mac = isMac()): string {
+  return mac ? 'mod+o' : 'enter';
+}
+
+/**
+ * Whether a keypress asks to rename the focused item: F2, and on a Mac Return
+ * too, as in Finder.
+ */
+export function isRenameKey(event: KeyboardEvent, mac = isMac()): boolean {
+  if (event.altKey || event.ctrlKey || event.shiftKey || event.metaKey)
+    return false;
+  return event.key === 'F2' || (mac && event.key === 'Enter');
+}
+
+/**
+ * The key that menus and tooltips name for isRenameKey, in the notation of
+ * Stroke: Return on a Mac and F2 everywhere else.
+ */
+export function renameKey(mac = isMac()): string {
+  return mac ? 'enter' : 'f2';
 }
 
 /**

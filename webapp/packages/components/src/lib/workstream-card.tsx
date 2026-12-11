@@ -27,7 +27,14 @@ import {
   TrashIcon,
 } from './icons';
 import { type ItemAction, runAction, useActionsMenu } from './item-actions';
-import { deleteKey, isDeleteKey, isModified } from './keys';
+import {
+  deleteKey,
+  isDeleteKey,
+  isModified,
+  isOpenKey,
+  isRenameKey,
+  renameKey,
+} from './keys';
 import { controlTabIndexFor, listItemKeyShortcuts } from './list-navigation';
 import { MenuButton } from './menu-button';
 import { assignMnemonics, MNEMONICS, mnemonicScope } from './mnemonic';
@@ -144,8 +151,9 @@ export interface WorkstreamCardProps {
    * The workstream or session ID holding the list's single tab stop (roving
    * tabindex): that card or row gets tabIndex 0, every other one -1. Set, the
    * card and its rows become keyboard-navigable items — with the card focused,
-   * Enter opens the workstream, F2 renames it and Delete deletes it. Unset,
-   * neither is focusable itself.
+   * Enter opens the workstream, F2 renames it and Delete deletes it; on a Mac,
+   * Cmd+O or Cmd+Down opens it, Return or F2 renames it and Cmd+Backspace
+   * deletes it too. Unset, neither is focusable itself.
    */
   tabStopId?: string;
   /**
@@ -336,6 +344,7 @@ export function WorkstreamCard({
   const handleRenameKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Enter') {
       event.preventDefault();
+      if (event.repeat) return;
       setReturnRenameFocus(true);
       commitRename();
     } else if (event.key === 'Escape') {
@@ -364,14 +373,14 @@ export function WorkstreamCard({
 
   // The one account of what the card offers: its buttons, its keys and its
   // actions menu all read it.
-  // F2 and Delete act on the card only where it can take focus.
+  // Its rename and delete keys act on the card only where it can take focus.
   const rename: ItemAction | undefined = canRename
     ? {
         id: 'rename',
         label: 'Rename',
         run: startRename,
         disabled: blocked,
-        shortcut: navigable ? 'f2' : undefined,
+        shortcut: navigable ? renameKey() : undefined,
       }
     : undefined;
   const deletion: ItemAction | undefined = onDelete
@@ -471,9 +480,13 @@ export function WorkstreamCard({
   const handleCardKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.target !== event.currentTarget) return;
     if (actionsMenu.openOn(event, headerRef.current)) return;
+    if (isOpenKey(event)) {
+      event.preventDefault();
+      if (!event.repeat) runAction(event, actions, 'open');
+      return;
+    }
     if (isModified(event) || event.repeat) return;
-    if (event.key === 'Enter') runAction(event, actions, 'open');
-    else if (event.key === 'F2') runAction(event, actions, 'rename');
+    if (isRenameKey(event)) runAction(event, actions, 'rename');
     else if (isDeleteKey(event)) runAction(event, actions, 'delete');
   };
 
@@ -495,7 +508,7 @@ export function WorkstreamCard({
     name: workstream.name,
     onRename: startRename,
     disabledReason,
-    f2: navigable,
+    renameKey: navigable ? renameKey() : undefined,
     className: styles.name,
   });
   const nameProps = canRename

@@ -1572,6 +1572,112 @@ describe('SessionRow as a keyboard list item', () => {
     expect(onOpen).not.toHaveBeenCalled();
   });
 
+  // Return renames, as in Finder, and Cmd+O or Cmd+Down opens: for an ended
+  // session that means continuing it, as opening an app in Finder launches it.
+  describe('on a Mac', () => {
+    beforeEach(() => {
+      vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)',
+      );
+    });
+    afterEach(() => vi.restoreAllMocks());
+
+    it.each(['running', 'stopped'] as const)(
+      'renames a %s session on Enter, without opening or expanding it',
+      (state) => {
+        const onOpen = vi.fn();
+        const onStart = vi.fn();
+        const row = focusedRow({
+          session: session(state),
+          onOpen,
+          onStart,
+          onRename: vi.fn(),
+        });
+        fireEvent.keyDown(row, { key: 'Enter' });
+        expect(screen.getByLabelText('Session name')).toBeTruthy();
+        expect(onOpen).not.toHaveBeenCalled();
+        expect(onStart).not.toHaveBeenCalled();
+        expect(
+          screen
+            .getByRole('button', { name: 'Toggle session details' })
+            .getAttribute('aria-expanded'),
+        ).toBe('false');
+      },
+    );
+
+    // The box's Enter commits the name; the row must not start another rename.
+    it('commits the name on Enter in the box and gives focus back', async () => {
+      const onRename = vi.fn();
+      const row = focusedRow({ session: session('running'), onRename });
+      fireEvent.keyDown(row, { key: 'Enter' });
+      const input = screen.getByLabelText('Session name') as HTMLInputElement;
+      fireEvent.change(input, { target: { value: 'Renamed' } });
+      fireEvent.keyDown(input, { key: 'Enter' });
+      expect(onRename).toHaveBeenCalledTimes(1);
+      expect(onRename).toHaveBeenCalledWith('Renamed');
+      await waitFor(() => expect(document.activeElement).toBe(row));
+      expect(screen.queryByLabelText('Session name')).toBeNull();
+    });
+
+    it.each([
+      ['Cmd+O', 'o'],
+      ['Cmd+Down', 'ArrowDown'],
+    ])('opens a live session on %s, once for a held key', (_name, key) => {
+      const onOpen = vi.fn();
+      const row = focusedRow({ session: session('running'), onOpen });
+      fireEvent.keyDown(row, { key, metaKey: true });
+      fireEvent.keyDown(row, { key, metaKey: true, repeat: true });
+      expect(onOpen).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['Cmd+O', 'o'],
+      ['Cmd+Down', 'ArrowDown'],
+    ])('continues an ended session on %s', (_name, key) => {
+      const onStart = vi.fn();
+      const row = focusedRow({ session: session('stopped'), onStart });
+      fireEvent.keyDown(row, { key, metaKey: true });
+      expect(onStart).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps Cmd+O from the browser on an ended session it cannot continue', () => {
+      const row = focusedRow({ session: session('stopped') });
+      expect(fireEvent.keyDown(row, { key: 'o', metaKey: true })).toBe(false);
+    });
+
+    // Return renames here, so the Open button names the Mac's open key.
+    it('names Cmd+O for its Open button', () => {
+      renderRow({ session: session('running'), onOpen: vi.fn(), tabIndex: 0 });
+      const open = screen.getByRole('button', { name: 'Open' });
+      expect(open.getAttribute('aria-keyshortcuts')).toBe('Meta+O Alt+O');
+      expect(open.getAttribute('title')).toMatch(/ \(⌘O, ⌥O\)$/);
+    });
+
+    // A held Return would otherwise commit the box and then reopen it, over
+    // and over, as the key repeats.
+    it('keeps the name box open while Return is held', () => {
+      const onRename = vi.fn();
+      const row = focusedRow({ session: session('running'), onRename });
+      fireEvent.keyDown(row, { key: 'Enter' });
+      const input = screen.getByLabelText('Session name');
+      expect(fireEvent.keyDown(input, { key: 'Enter', repeat: true })).toBe(
+        false,
+      );
+      expect(screen.getByLabelText('Session name')).toBe(input);
+      expect(onRename).not.toHaveBeenCalled();
+      fireEvent.keyDown(row, { key: 'Enter', repeat: true });
+      expect(screen.getByLabelText('Session name')).toBe(input);
+    });
+
+    it('names Return for Rename in its menu', () => {
+      renderRow({ session: session('running'), onRename: vi.fn(), tabIndex: 0 });
+      openMenu();
+      expect(
+        screen.getByRole('menuitem', { name: 'Rename' }).textContent,
+      ).toBe('Rename↩');
+    });
+  });
+
   it('announces the keys it answers', () => {
     const row = focusedRow({ session: session('running') });
     expect(row.getAttribute('aria-keyshortcuts')).toBe(

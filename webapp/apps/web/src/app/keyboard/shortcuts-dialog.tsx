@@ -5,7 +5,7 @@ import {
   formatKeys,
   Kbd,
   type KeyHelp,
-  LIST_KEYS,
+  listKeys,
   platformKeys,
   PROJECT_LIST_KEYS,
   tabStopItem,
@@ -58,7 +58,7 @@ const UNBOUND_ROWS: Row[] = [
 export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
   const anywhere = [...BOUND_COMMANDS.map(rowOf), ...UNBOUND_ROWS];
   const projectRows = PROJECT_LIST_KEYS.map(rowOf);
-  const listRows = LIST_KEYS.map(rowOf);
+  const listRows = listKeys().map(rowOf);
   const pickerRows = FOLDER_PICKER_KEYS.map(rowOf);
 
   return (

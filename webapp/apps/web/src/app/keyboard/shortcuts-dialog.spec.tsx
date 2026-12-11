@@ -63,6 +63,22 @@ describe('ShortcutsDialog', () => {
     expect(row('In the workstream list', label).textContent).toBe(label + keys);
   });
 
+  it.each([
+    ['Rename the focused workstream or session', '↩F2'],
+    [
+      'Open the focused workstream or session, continue an ended one, or add an untracked worktree',
+      '⌘O⌘↓',
+    ],
+    ['Add the focused untracked worktree', '↩'],
+  ])('lists "%s" on a Mac as %s', (label, keys) => {
+    const userAgent = vi
+      .spyOn(navigator, 'userAgent', 'get')
+      .mockReturnValue('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)');
+    renderDialog();
+    userAgent.mockRestore();
+    expect(row('In the workstream list', label).textContent).toBe(label + keys);
+  });
+
   it("names both of a Mac's delete keys by their symbols", () => {
     const userAgent = vi
       .spyOn(navigator, 'userAgent', 'get')

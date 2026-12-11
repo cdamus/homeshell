@@ -59,7 +59,7 @@ test('Shift+F10 on a row opens its actions, and Stop stops it', async ({
 });
 
 // The hint is shown, not said: aria-keyshortcuts tells a screen reader. On a
-// Mac the menu names Cmd+Backspace, as Finder's does.
+// Mac the menu names Return and Cmd+Backspace, as Finder's does.
 test("a row's menu shows the keys of Rename and Delete beside them", async ({
   page,
   request,
@@ -70,7 +70,7 @@ test("a row's menu shows the keys of Rename and Delete beside them", async ({
   await page.keyboard.press('Shift+F10');
   const menu = page.getByRole('menu', { name: /^Actions for session / });
   for (const [name, keys, aria] of [
-    ['Rename', 'F2', 'F2'],
+    mac ? ['Rename', '↩', 'Enter'] : ['Rename', 'F2', 'F2'],
     mac ? ['Delete', '⌘⌫', 'Meta+Backspace'] : ['Delete', 'Delete', 'Delete'],
   ]) {
     const item = menu.getByRole('menuitem', { name, exact: true });

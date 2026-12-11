@@ -34,7 +34,7 @@ test('the Ctrl/Cmd+K Ctrl/Cmd+S chord shows the shortcut reference', async ({
     dialog
       .getByRole('table', { name: 'In the workstream list' })
       .getByRole('row', { name: /Rename the focused workstream/ }),
-  ).toContainText('F2');
+  ).toContainText(mac ? '↩F2' : 'F2');
   await expect(
     dialog
       .getByRole('table', { name: 'In the workstream list' })
@@ -45,7 +45,7 @@ test('the Ctrl/Cmd+K Ctrl/Cmd+S chord shows the shortcut reference', async ({
     dialog
       .getByRole('table', { name: 'In the folder picker' })
       .getByRole('row', { name: /Select the folder shown/ }),
-  ).toContainText('Enter');
+  ).toContainText(mac ? '⌘↩' : 'Ctrl+Enter');
 
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);

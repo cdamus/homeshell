@@ -227,7 +227,7 @@ test('the tooltips name the keys', async ({ page, request, mac }) => {
   ).toHaveAttribute('title', new RegExp(`\\(${alt}N\\)$`));
   await expect(row.getByTestId('session-title')).toHaveAttribute(
     'title',
-    'Claude Code\n\nDouble-click to rename (or press F2)',
+    `Claude Code\n\nDouble-click to rename (or press ${mac ? '↩' : 'F2'})`,
   );
 });
 
