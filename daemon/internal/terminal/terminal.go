@@ -16,6 +16,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/eclipsesource/homeshell/daemon/internal/applescript"
 	"github.com/eclipsesource/homeshell/daemon/internal/procutil"
 )
 
@@ -544,31 +545,25 @@ const holdPrompt = `{ printf '\n[exited %s] press enter to close' "$status"; rea
 
 // darwinScript builds the AppleScript that opens a Terminal.app window running
 // cmd, titled and in the profile named, where either is given. Each arg is
-// shell-quoted, then escaped for the `do script "..."` literal: backslashes
-// before double quotes, or the escaping would double up. The profile comes
+// shell-quoted, then the command is quoted for the script. The profile comes
 // before the title, which a profile's own would otherwise replace, and a
 // profile Terminal does not have leaves the window as it opened.
 func darwinScript(cmd []string, title, profile string) string {
 	var script strings.Builder
 	script.WriteString("tell application \"Terminal\"\n\tactivate\n")
 	if title == "" && profile == "" {
-		fmt.Fprintf(&script, "\tdo script \"%s\"\n", appleString(shellJoin(cmd)))
+		fmt.Fprintf(&script, "\tdo script %s\n", applescript.Quote(shellJoin(cmd)))
 	} else {
-		fmt.Fprintf(&script, "\tset newTab to do script \"%s\"\n", appleString(shellJoin(cmd)))
+		fmt.Fprintf(&script, "\tset newTab to do script %s\n", applescript.Quote(shellJoin(cmd)))
 	}
 	if profile != "" {
-		fmt.Fprintf(&script, "\ttry\n\t\tset current settings of newTab to settings set \"%s\"\n\tend try\n", appleString(profile))
+		fmt.Fprintf(&script, "\ttry\n\t\tset current settings of newTab to settings set %s\n\tend try\n", applescript.Quote(profile))
 	}
 	if title != "" {
-		fmt.Fprintf(&script, "\tset custom title of newTab to \"%s\"\n", appleString(title))
+		fmt.Fprintf(&script, "\tset custom title of newTab to %s\n", applescript.Quote(title))
 	}
 	script.WriteString("end tell")
 	return script.String()
-}
-
-// appleString escapes s for an AppleScript string literal.
-func appleString(s string) string {
-	return strings.ReplaceAll(strings.ReplaceAll(s, `\`, `\\`), `"`, `\"`)
 }
 
 // shellQuote wraps s in single quotes for shell safety.

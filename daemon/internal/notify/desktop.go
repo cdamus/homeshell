@@ -11,6 +11,8 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+
+	"github.com/eclipsesource/homeshell/daemon/internal/applescript"
 )
 
 // DesktopNotifier is the native (daemon-shown) delivery channel: it raises a
@@ -236,17 +238,11 @@ func darwinArgs(notification Notification) []string {
 // escaped first (before the quotes they would otherwise double-escape), then
 // double quotes — matching internal/terminal.darwinScript.
 func darwinScript(notification Notification) string {
-	script := fmt.Sprintf("display notification %s with title %s", appleString(notification.Body), appleString(notification.Title))
+	script := fmt.Sprintf("display notification %s with title %s", applescript.Quote(notification.Body), applescript.Quote(notification.Title))
 	if sound := darwinSound(notification.Sound); sound != "" {
-		script += " sound name " + appleString(sound)
+		script += " sound name " + applescript.Quote(sound)
 	}
 	return script
-}
-
-func appleString(value string) string {
-	value = strings.ReplaceAll(value, `\`, `\\`)
-	value = strings.ReplaceAll(value, `"`, `\"`)
-	return `"` + value + `"`
 }
 
 // darwinSound maps a notification sound name to a built-in macOS system sound.
